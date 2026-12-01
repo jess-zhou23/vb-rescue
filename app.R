@@ -394,8 +394,6 @@ ui <- fluidPage(
                                          
                                          p('The recruitment funnel is calibrated using reported 2025 annual totals. These totals may include people from different application cohorts, and some academy and graduation counts may include non-BLS candidates.'),
                                          
-                                         p('Reported pipeline losses include withdrawals before academy, during training or testing, and during internship. These are different from departures of already active BLS providers and are not separately subtracted from the membership forecast.'),
-                                         
                                          strong('Interpretation of Status Quo'),
                                          p(strong('Points selected on trend graph (grey dashed line):'),
                                            'If we continues along its estimated historical workforce trajectory, we might have ____ active BLS providers in ____(selected month) under ____(selected trend benchmark method).'),
