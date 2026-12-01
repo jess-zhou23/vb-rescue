@@ -396,9 +396,9 @@ ui <- fluidPage(
                                          
                                          strong('Interpretation of Status Quo'),
                                          p(strong('Points selected on trend graph (grey dashed line):'),
-                                           'If we continues along its estimated historical workforce trajectory, we might have ____ active BLS providers in ____(selected month) under ____(selected trend benchmark method).'),
+                                           'If we continue along our estimated historical workforce trajectory, we would expect to have ____ active BLS providers in ____(selected month) under ____(currently selected trend benchmark method).'),
                                          p(strong('Status Quo Trend Target Date:'),
-                                           'If we continues along its estimated historical workforce trajectory, we are likely to reach the target of _____ active BLS providers in ______. '),
+                                           'If we continue along our estimated historical workforce trajectory, we are likely to reach the target of _____ active BLS providers in ______. '),
                                          
                                          strong('Interpretation of Scenario Funnel results'),
                                          p(strong('Points selected on trend graph (orange line):'), 
