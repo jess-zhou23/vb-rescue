@@ -319,7 +319,7 @@ ui <- fluidPage(
                                          
                                          tags$ul(
                                            tags$li(strong('Linear regression: '),
-                                                   'Uses historical membership, time, EMT academy students, and pending operations candidates to estimate future membership. Future student and operations counts are held at their latest observed values.'),
+                                                   'Uses historical membership, time, EMT academy students, and pending operations candidates to estimate future membership. Future student and operations counts are held at their latest observed values. The trend is shifted so that it passes through the latest BLS counts for better comparison to the Endpoint model. '),
                                            tags$li(strong('Endpoint average change: '),
                                                    'Calculates the average monthly membership change between the first and most recent observations, then extends that trend into the future.')
                                          )
@@ -396,8 +396,18 @@ ui <- fluidPage(
                                          
                                          p('Reported pipeline losses include withdrawals before academy, during training or testing, and during internship. These are different from departures of already active BLS providers and are not separately subtracted from the membership forecast.'),
                                          
-                                         p('The Linear Regression model uses the Ordinary Least Squares (OLS) method to estimate the overall trend in historical BLS membership. Unlike the Endpoint Change model, its fitted regression line does not necessarily pass through the latest observed BLS membership count. As a result, the two models may have different starting points for their forecasts. Therefore, even if Linear Regression projects a lower average monthly increase than the Endpoint Change model, it may still predict an earlier target achievement date due to the difference in starting points.'),
+                                         strong('Interpretation of Status Quo'),
+                                         p(strong('Points selected on trend graph (grey dashed line):'),
+                                           'If we continues along its estimated historical workforce trajectory, we might have ____ active BLS providers in ____(selected month) under ____(selected trend benchmark method).'),
+                                         p(strong('Status Quo Trend Target Date:'),
+                                           'If we continues along its estimated historical workforce trajectory, we are likely to reach the target of _____ active BLS providers in ______. '),
                                          
+                                         strong('Interpretation of Scenario Funnel results'),
+                                         p(strong('Points selected on trend graph (orange line):'), 
+                                           'Assuming each additional AIC produced relative to the baseline translates into one additional active BLS provider, with a specified pipeline delay and the selected scenario funnel details, we might have ____ active BLS providers in ____(selected month) under ____(selected trend benchmark method).'),
+                                         p(strong('Funnel Scenario Target Date:'), 
+                                           'Assuming each additional AIC produced relative to the baseline translates into one additional active BLS provider, with a specified pipeline delay and the selected scenario funnel details, we are likely to reach the target of _____ active BLS providers in ______. '),
+      
                                          p('Use the projections to compare possible strategies rather than as guaranteed future staffing levels.')
                                      )
                             ),
