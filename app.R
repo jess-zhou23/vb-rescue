@@ -402,7 +402,7 @@ ui <- fluidPage(
                                          
                                          strong('Interpretation of Scenario Funnel results'),
                                          p(strong('Points selected on trend graph (orange line):'), 
-                                           'Assuming each additional AIC produced relative to the baseline translates into one additional active BLS provider, with a specified pipeline delay and the selected scenario funnel details, we might have ____ active BLS providers in ____(selected month) under ____(selected trend benchmark method).'),
+                                           'Assuming each additional AIC produced relative to the baseline translates into one additional active BLS provider, with a specified pipeline delay and the selected scenario funnel details, we would expect to have ____ active BLS providers in ____(selected month) under ____(selected trend benchmark method).'),
                                          p(strong('Funnel Scenario Target Date:'), 
                                            'Assuming each additional AIC produced relative to the baseline translates into one additional active BLS provider, with a specified pipeline delay and the selected scenario funnel details, we are likely to reach the target of _____ active BLS providers in ______. '),
       
