@@ -56,11 +56,12 @@ endpoint_pred <- function(train_df, new_df) {
 base <- read.csv('bls_2026.csv', stringsAsFactors=FALSE)
 base$date <- parse_dates(base$date)
 # These are annual cross-sectional ratios, not confirmed same-cohort probabilities.
-# The ref and rate is the 2025 data we got from the email. 
+# The ref is the 2025 data we got from the email. rates is calculated based on that.
 ref <- list(applications=1229, approved=408, entrants=266, graduates=161, aics=101,
             academy_sessions=6, seats_per_session=60,
             lost_approved=47, lost_students_testing=105, lost_interns=45)
-rates <- c(approval=408/1229, enrollment=266/408, graduation=161/266, qualification=101/161)
+rates <- c(approval=ref$approved/ref$applications, enrollment=ref$entrants/ref$approved, 
+           graduation=ref$graduates/ref$entrants, qualification=ref$aics/ref$graduates)
 labels <- c(pending_academy='Pending academy enrollment', awaiting_academy='Awaiting EMT academy',
             pending_bls_intern='Pending BLS internship', emt_students='EMT academy students',
             testing='Students in testing', ops_pending='Pending operations track',
@@ -299,6 +300,7 @@ ui <- fluidPage(
                                            strong('Left: '), 'volunteer AICs who exited the system that month.')),
                                      plotlyOutput('g_losses',height='300px'),
                                      tags$hr(),selectInput('stage','Explore a membership or pipeline measure',choices=setNames(names(labels),unname(labels)),selected='bls_emts'),plotlyOutput('stageplot',height='290px')),
+                            
                             tabPanel('Scenario Details',
                                      
                                      h3('Understanding Your Scenario'),
@@ -377,7 +379,7 @@ ui <- fluidPage(
                                          strong('Pipeline delay to new AICs'),
                                          p('Represents the assumed number of months between implementing recruitment improvements and seeing their effects on active BLS membership.'),
                                          
-                                         p('During this delay, the scenario follows the status quo forecast. Afterward, the difference between scenario and baseline annual AIC production is gradually incorporated into projected membership.'),
+                                         p('During this delay, the scenario follows the status quo forecast. Afterward, the difference between scenario and baseline annual AIC production is gradually incorporated into projected membership. As a result, if the current calendar year is about to end before the specified pipeline delay, the year-end prediction shown on the table for the status quo and the scenario would be the same. '),
                                          
                                          strong('How the scenario forecast works'),
                                          p('The dashboard first estimates future membership using the selected benchmark method. It then calculates the change in annual AIC production under the recruitment and capacity assumptions. This difference is converted into a monthly adjustment and applied after the pipeline delay.'),
@@ -394,20 +396,11 @@ ui <- fluidPage(
                                          
                                          p('The recruitment funnel is calibrated using reported 2025 annual totals. These totals may include people from different application cohorts, and some academy and graduation counts may include non-BLS candidates.'),
                                          
-                                         strong('Interpretation of Status Quo'),
-                                         p(strong('Points selected on trend graph (grey dashed line):'),
-                                           'If we continue along our estimated historical workforce trajectory, we would expect to have ____ active BLS providers in ____(selected month) under ____(currently selected trend benchmark method).'),
-                                         p(strong('Status Quo Trend Target Date:'),
-                                           'If we continue along our estimated historical workforce trajectory, we are likely to reach the target of _____ active BLS providers in ______. '),
+                                         p(class = 'note',
+                                           'Click any point on the lines shown on Forecast vs. Scenario Plot in the Forecast Tab, the following interpretation updates on your latest click for each of the status quo (grey dashed line) and the scenario (orange line) prediction. The predicted counts are defaulted to the next month\'s prediction.'),
                                          
-                                         strong('Interpretation of Scenario Funnel results'),
-                                         p(strong('Points selected on trend graph (orange line):'), 
-                                           'Assuming each additional AIC produced relative to the baseline translates into one additional active BLS provider, with a specified pipeline delay and the selected scenario funnel details, we would expect to have ____ active BLS providers in ____(selected month) under ____(selected trend benchmark method).'),
-                                         p(strong('Funnel Scenario Target Date:'), 
-                                           'Assuming each additional AIC produced relative to the baseline translates into one additional active BLS provider, with a specified pipeline delay and the selected scenario funnel details, we are likely to reach the target of _____ active BLS providers in ______. '),
-      
-                                         p('Use the projections to compare possible strategies rather than as guaranteed future staffing levels.')
-                                     )
+                                         uiOutput('interpretation')
+                                         )
                             ),
                             tabPanel('Source Data',
                                      
@@ -442,7 +435,7 @@ server <- function(input,output,session){
     updateSliderInput(session, 'academy_mult', value = 100)
     updateSliderInput(session, 'intern_mult', value = 100)
     
-    updateNumericInput(session, 'applications', value = 1229)
+    updateNumericInput(session, 'applications', value = ref$applications)
     updateNumericInput(session, 'sessions', value = 6)
     updateNumericInput(session, 'seats', value = 60)
     updateNumericInput(session, 'seat_utilization', value = 100)
@@ -688,11 +681,10 @@ server <- function(input,output,session){
       lubridate::year(Sys.Date()), "-12-31"
     ))
     
-    year_end_index <- min(abs(as.numeric(future - year_end)))
+    year_end_index <- which.min(abs(as.numeric(future - year_end)))
     
     year_end_trend <- trend[year_end_index]
     year_end_scenario <- scenario[year_end_index]
-    
     
     # Forecast output
     f <- data.frame(
@@ -739,9 +731,136 @@ server <- function(input,output,session){
   })
   output$trend_eta<-renderText({m<-model();if(m$current>=input$target)'Already reached' else eta(m$f$status_quo,m$f$date,input$target)})
   output$scenario_eta<-renderText({m<-model();if(m$current>=input$target)'Already reached' else eta(m$f$scenario,m$f$date,input$target)})
+  
+  # Dynamic interpretation for Scenario Details
+  output$interpretation <- renderUI({
+    
+    m <- model()
+    
+    # Identify the selected trend benchmark
+    selected_model <- if (input$baseline == "linear") {
+      "Multiple Linear Regression"
+    } else {
+      "Endpoint Average Change"
+    }
+    
+    # Detect the date clicked on the forecast graph
+    clicked <- plotly::event_data(
+      "plotly_click",
+      source = "forecast"
+    )
+    
+    # Default to the first forecast month before the user clicks
+    if (is.null(clicked)) {
+      
+      selected_index <- 1
+      
+    } else {
+      
+      clicked_x <- clicked$x
+      
+      # Convert the clicked x-coordinate to a Date
+      clicked_date <- if (inherits(clicked_x, "Date")) {
+        as.Date(clicked_x)
+      } else if (inherits(clicked_x, "POSIXt")) {
+        as.Date(clicked_x)
+      } else if (is.numeric(clicked_x)) {
+        as.Date(clicked_x, origin = "1970-01-01")
+      } else {
+        as.Date(substr(as.character(clicked_x), 1, 10))
+      }
+      
+      # Find the closest forecast month
+      selected_index <- which.min(
+        abs(as.numeric(m$f$date - clicked_date))
+      )
+    }
+    
+    # Predictions for the selected month
+    selected_month <- format(
+      m$f$date[selected_index],
+      "%B %Y"
+    )
+    
+    status_quo_selected <- round(
+      m$f$status_quo[selected_index]
+    )
+    
+    scenario_selected <- round(
+      m$f$scenario[selected_index]
+    )
+    
+    # Calculate target dates using the existing eta() function
+    trend_target <- if (m$current >= input$target) {
+      "Already reached"
+    } else {
+      eta(m$f$status_quo, m$f$date, input$target)
+    }
+    
+    scenario_target <- if (m$current >= input$target) {
+      "Already reached"
+    } else {
+      eta(m$f$scenario, m$f$date, input$target)
+    }
+    
+    tagList(
+      
+      strong("Interpretation of Status Quo"),
+      
+      p(
+        strong("Points selected on trend graph (grey dashed line):"),
+        paste0(
+          "If we continue along our estimated historical workforce trajectory, ",
+          "we would expect to have ", status_quo_selected,
+          " active BLS providers in ", selected_month,
+          " under the ", selected_model, " trend benchmark method."
+        )
+      ),
+      
+      p(
+        strong("Status Quo Trend Target Date:"),
+        paste0(
+          "If we continue along our estimated historical workforce trajectory, ",
+          "we are projected to reach the target of ",
+          input$target, " active BLS providers in ",
+          trend_target, "."
+        )
+      ),
+      
+      strong("Interpretation of Scenario Funnel results"),
+      
+      p(
+        strong("Points selected on trend graph (orange line):"),
+        paste0(
+          "Assuming each additional AIC produced relative to the baseline ",
+          "translates into one additional active BLS provider, with a specified ",
+          "pipeline delay and the selected scenario funnel details, we would ",
+          "expect to have ", scenario_selected,
+          " active BLS providers in ", selected_month,
+          " under the ", selected_model, " trend benchmark method."
+        )
+      ),
+      
+      p(
+        strong("Funnel Scenario Target Date:"),
+        paste0(
+          "Assuming each additional AIC produced relative to the baseline ",
+          "translates into one additional active BLS provider, with a specified ",
+          "pipeline delay and the selected scenario funnel details, we are ",
+          "projected to reach the target of ", input$target,
+          " active BLS providers in ", scenario_target, "."
+        )
+      ),
+      
+      p(
+        "Use the projections to compare possible strategies rather than as guaranteed future staffing levels."
+      )
+    )
+  })
+  
   # Turns a ggplot into an interactive chart: bold title, and the number shows when you hover
   hover <- function(p, title) {
-    ggplotly(p + theme_minimal(base_size = 13), tooltip = 'text') %>%
+    ggplotly(p + theme_minimal(base_size = 13), tooltip = 'text', source = 'forecast') %>%
       layout(title = list(
         text = paste0('<b>', title, '</b>'),
         x = 0.5,
