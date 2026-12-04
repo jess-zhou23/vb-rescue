@@ -117,11 +117,22 @@ The dashboard is intended to serve as an operational planning tool rather than a
 
 ## Maintenance
 
-The application was developed in R using the Shiny framework. Future modifications can be made directly to the application script.
+The application was developed in R using the Shiny framework. Future modifications can be made directly to the application R script.
 
 As additional data become available, VB Rescue should periodically review the baseline recruitment funnel conversion rates, academy capacity assumptions, and pipeline delay to ensure that the dashboard continues to reflect current operations.
 
 Changes to the application source code or default dataset must be redeployed to take effect in the hosted version.
+
+## Project Team
+
+Biokind Analytics @ University of Virginia  
+Fall 2026
+
+- Jess Zhou — Project Lead
+- Alexa Stein — Project Analyst
+- Janie Brockenbrough — Project Analyst
+- Tyler Long — Project Analyst
+- Wenwan Xu — Project Analyst
 
 ## Acknowledgments
 
